@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title id="page-title">Front Door</title>
+<style>
+:root { --accent: #22c55e; }
+* { box-sizing: border-box; margin: 0; }
+body { font-family: system-ui, sans-serif; background: #0b0e14; color: #e6e9ef; min-height: 100vh; display: grid; place-items: center; }
+.card { text-align: center; padding: 3rem 2rem; background: #11151f; border-top: 4px solid var(--accent); border-radius: 8px; max-width: 34rem; }
+h1 { font-size: 2rem; overflow-wrap: anywhere; }
+.caption { color: #9aa3b2; margin-top: .75rem; }
+.badge { display: inline-block; margin-top: 1.5rem; padding: .35rem .9rem; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font-size: .85rem; letter-spacing: .04em; }
+.logo { height: 48px; margin-bottom: 1rem; }
+</style>
+<script src="brand.js"></script>
+</head>
+<body>
+<main class="card">
+<img class="logo" id="page-logo" alt="">
+<h1 id="page-brand">Front Door</h1>
+<p id="page-caption" class="caption"></p>
+<p class="badge">Unlocked &mdash; you are inside the mesh</p>
+</main>
+</body>
+</html>
