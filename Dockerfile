@@ -1,29 +1,18 @@
-# frontdoor — HTML bastion Docker image
-#
-# Build:
-#   docker build -t registry.quadra.lan:30080/quadra/frontdoor:latest .
-#
-# Run:
-#   docker run -d --name frontdoor -p 8080:80 \
-#     registry.quadra.lan:30080/quadra/frontdoor:latest
-#
-# Then nginx on the gateway proxies https://<domain>/ ->
-#   http://127.0.0.1:8080/locked.html   (outside mesh)
-#   http://127.0.0.1:8080/unlocked.html (inside mesh)
-#
-# Branding is injected via URL query params at load time:
-#   /locked.html?brandName=Acme&caption=Welcome&accentColor=%230f766e
-
-FROM nginx:1.27-alpine AS build
-
-WORKDIR /usr/share/nginx/html
-
-COPY locked.html unlocked.html brand.js ./
-
 FROM nginx:1.27-alpine
 
-COPY --from=build /usr/share/nginx/html /usr/share/nginx/html
+RUN apk add --no-cache wireguard-tools python3 iproute2 && \
+    mkdir -p /etc/wireguard /app
 
-EXPOSE 80
+COPY locked.html unlocked.html brand.js /usr/share/nginx/html/
+COPY entrypoint.sh /app/entrypoint.sh
+COPY peer-api.py /app/peer-api.py
 
-CMD ["nginx", "-g", "daemon off;"]
+RUN chmod +x /app/entrypoint.sh /app/peer-api.py
+
+EXPOSE 80 8081 51820/udp
+
+ENV WG_INTERFACE=wg0 \
+    WG_LISTEN_PORT=51820 \
+    WG_ADDRESS=10.88.0.2/24
+
+CMD ["/app/entrypoint.sh"]
