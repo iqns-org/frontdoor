@@ -1,0 +1,51 @@
+# ============================================================
+# TENANT FRONT DOOR — trainways.quadra.cafe
+# Serves locked/unlocked HTML over HTTPS
+# Proxies /api/ to the peer API on :8081
+# ============================================================
+
+server {
+    server_name trainways.quadra.cafe;
+
+    # Security headers
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    listen 443 ssl;
+    ssl_certificate /etc/letsencrypt/live/trainways.quadra.cafe/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/trainways.quadra.cafe/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    location / {
+        root /usr/share/nginx/html;
+        try_files $uri $uri.html =404;
+    }
+
+    # Proxy peer API to Python backend on :8081
+    location /api/ {
+        proxy_pass http://127.0.0.1:8081;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Health check
+    location /healthz {
+        return 200 "ok\n";
+        add_header Content-Type text/plain;
+    }
+}
+
+server {
+    if ($host = trainways.quadra.cafe) {
+        return 301 https://$host$request_uri;
+    }
+
+    listen 80;
+    listen [::]:80;
+    server_name trainways.quadra.cafe;
+    return 301 https://$host$request_uri;
+}

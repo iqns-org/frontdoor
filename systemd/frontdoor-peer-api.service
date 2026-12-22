@@ -1,0 +1,16 @@
+[Unit]
+Description=Frontdoor Peer API
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/frontdoor
+ExecStart=/usr/bin/python3 /opt/frontdoor/peer-api.py
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
