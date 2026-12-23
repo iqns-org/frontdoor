@@ -1,7 +1,8 @@
 # ============================================================
 # TENANT FRONT DOOR — trainways.quadra.cafe
-# Serves locked/unlocked HTML over HTTPS
+# Serves www/public/ static files over HTTPS
 # Proxies /api/ to the peer API on :8081
+# Proxies /healthz, /heartbeat, /speedtest to edge container on :8080
 # ============================================================
 
 server {
@@ -18,9 +19,10 @@ server {
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
+    root /usr/share/nginx/html;
+
     location / {
-        root /usr/share/nginx/html;
-        try_files $uri $uri.html =404;
+        try_files $uri $uri.html /index.html /mesh.html =404;
     }
 
     # Proxy peer API to Python backend on :8081
@@ -32,8 +34,19 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # Health check
+    # Edge container operational endpoints
     location /healthz {
+        proxy_pass http://127.0.0.1:8080;
+    }
+    location /heartbeat {
+        proxy_pass http://127.0.0.1:8080;
+    }
+    location /speedtest {
+        proxy_pass http://127.0.0.1:8080;
+    }
+
+    # Health check
+    location /health {
         return 200 "ok\n";
         add_header Content-Type text/plain;
     }
