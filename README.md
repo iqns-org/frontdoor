@@ -1,21 +1,40 @@
-# frontdoor — HTML bastion
+# frontdoor — HTML bastion (generic)
 
 Static HTML/CSS bastion that serves the locked/unlocked home pages for a
 Quadra frontdoor domain. Built as a Docker image and deployed on the cloud
 VPS gateway behind nginx.
 
+This repo is **generic and public-safe** — it contains no tenant-specific
+configuration, SSL cert paths, or domain names. Per-tenant configuration is
+provisioned at deploy time from the gitops repo.
+
 ## Pages
 
-- **Locked** (`/locked.html`) — rendered for clients outside the WireGuard
-  mesh. Branding only; signals that access requires joining the mesh.
-- **Unlocked** (`/unlocked.html`) — rendered for trusted in-mesh clients.
-  Optionally redirects them to the configured in-mesh URL.
+| Page | Served when |
+|------|-------------|
+| `/` | Static `index.html` from tenant's `public/` pack |
+| `/locked.html` | Generic locked page (fallback) |
+| `/unlocked.html` | Generic unlocked page (fallback) |
+| `/mesh.html` | Mesh home page from tenant's `public/` pack |
+| `/about.html`, `/nodes.html`, etc. | Tenant static files |
 
-## Branding
+## API
 
-Branding (brand name, caption, accent color, logo URL) is injected at
-render time. The Docker image can be built with build args, or the HTML can
-be post-processed by the edge controller before serving.
+| Endpoint | Backend |
+|----------|---------|
+| `/api/peers` | peer-api.py on :8081 |
+| `/healthz`, `/heartbeat`, `/speedtest` | Edge container on :8080 |
+
+## Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `WG_INTERFACE` | `wg0` | WireGuard interface name |
+| `WG_LISTEN_PORT` | `51820` | WireGuard listen port |
+| `WG_ADDRESS` | `10.88.0.2/24` | WireGuard interface address |
+| `DOMAIN` | — | Tenant public hostname (e.g. trainways.quadra.cafe) |
+| `BRAND_NAME` | — | Tenant brand name |
+| `COLOR` | `#38bdf8` | Accent color hex |
 
 ## Build
 
@@ -26,15 +45,11 @@ docker push registry.quadra.lan:30080/quadra/frontdoor:latest
 
 ## Deploy
 
-Run the container on the gateway droplet behind nginx on port 80/443:
+Per-tenant config and static files are provisioned by
+`gitops/scripts/do-deploy-frontdoor.sh`, which:
 
-```yaml
-# Example docker run
-docker run -d \
-  --name frontdoor \
-  -p 8080:80 \
-  registry.quadra.lan:30080/quadra/frontdoor:latest
-```
-
-Then nginx proxies `https://<domain>/` → `http://127.0.0.1:8080/locked.html`
-or `/unlocked.html` depending on mesh membership.
+1. Copies the frontdoor binary/files to `/opt/frontdoor/`
+2. Copies tenant static files from `tenants/<ns>/<name>/public/` to `/usr/share/nginx/html/`
+3. Generates a tenant-specific nginx HTTPS server block
+4. Starts peer-api as a systemd service
+5. Starts the edge container as a systemd service

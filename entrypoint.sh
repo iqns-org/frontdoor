@@ -2,12 +2,10 @@
 set -e
 
 # ---------------------------------------------------------
-# frontdoor entrypoint
-# 1. Generate server keypair if missing
-# 2. Write wg0.conf
-# 3. Bring up wg0 interface
-# 4. Start nginx (serves locked/unlocked HTML on :80)
-# 5. Start peer API (manages WireGuard peers on :8081)
+# frontdoor entrypoint — generic edge container
+# Configured via environment variables:
+#   WG_INTERFACE, WG_LISTEN_PORT, WG_ADDRESS   — WireGuard settings
+#   DOMAIN, BRAND_NAME, CAPTION, COLOR          — Tenant branding (optional)
 # ---------------------------------------------------------
 
 WG_IFACE="${WG_INTERFACE:-wg0}"
@@ -30,11 +28,11 @@ SERVER_PUBKEY=$(cat "$WG_DIR/public.key")
 echo "[frontdoor] server public key: $SERVER_PUBKEY"
 
 # 2. Write wg0.conf (peers added dynamically via peer API)
+# Note: wg setconf does NOT accept "Address=" field - that's only for wg-quick.
 cat > "$WG_DIR/wg0.conf" <<WGCONF
 [Interface]
 PrivateKey = $SERVER_PRIVKEY
 ListenPort = $WG_PORT
-Address = $WG_ADDR
 WGCONF
 
 # 3. Bring up wg0
@@ -45,7 +43,7 @@ ip link set up dev "$WG_IFACE"
 
 echo "[frontdoor] $WG_IFACE up at $WG_ADDR"
 
-# 4. Start nginx (serves HTML on :80)
+# 4. Start nginx (serves static HTML on :80)
 nginx -g 'daemon off;' &
 NGINX_PID=$!
 
