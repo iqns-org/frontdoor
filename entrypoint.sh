@@ -28,7 +28,6 @@ if [ -f "$CONFIG_FILE" ]; then
         case "$line" in
             branding:) in_branding=1; in_proxy=0 ;;
             proxy:)    in_branding=0; in_proxy=1 ;;
-            *)         in_branding=0; in_proxy=0 ;;
         esac
 
         key=$(echo "$line" | sed 's/:.*//' | sed 's/[[:space:]]*$//' | sed 's/^[[:space:]]*//')
